@@ -1,6 +1,7 @@
 {
   "yacl3.config.twitchchat:config.title": "Twitch Chat Bridge",
-  "yacl3.config.twitchchat:config.channel": "Twitch channel",
+  "yacl3.config.twitchchat:config.twitch_channel": "Twitch channel Name",
+  "yacl3.config.twitchchat:config.youtube_channel": "YouTube channel (Name or ID)",
   "yacl3.config.twitchchat:config.prefix": "Prefix",
   "yacl3.config.twitchchat:config.prefix.desc": "Put this at the start of your messages to send them to a Twitch channel",
   "yacl3.config.twitchchat:config.broadcast": "Broadcast Twitch messages",

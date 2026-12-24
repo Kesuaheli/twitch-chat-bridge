@@ -1,4 +1,4 @@
-package de.kesuaheli.twitchchatbridge.twitch_integration;
+package de.kesuaheli.twitchchatbridge.integrations.twitch;
 
 
 import net.minecraft.network.chat.TextColor;

@@ -1,6 +1,7 @@
 {
   "yacl3.config.twitchchat:config.title": "Puente de chat de Twitch",
-  "yacl3.config.twitchchat:config.channel": "Canal de Twitch",
+  "yacl3.config.twitchchat:config.twitch_channel": "Canal de Twitch",
+  "yacl3.config.twitchchat:config.youtube_channel": "Canal de Twitch (nombre o ID)",
   "yacl3.config.twitchchat:config.prefix": "Prefijo",
   "yacl3.config.twitchchat:config.prefix.desc": "Pon esto al comienzo de tus mensajes para enviarlos a un canal de Twitch",
   "yacl3.config.twitchchat:config.broadcast": "Retransmitir mensajes de Twitch",
