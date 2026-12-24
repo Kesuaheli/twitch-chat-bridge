@@ -16,6 +16,8 @@ repositories {
 	maven { url = "https://maven.awakenedredstone.com"}
 
 	maven { url = "https://jitpack.io"}
+
+	maven { url = uri("https://raw.githubusercontent.com/kusaanko/maven/main/") }
 }
 
 loom {
@@ -31,7 +33,11 @@ dependencies {
 	implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
 	implementation "dev.isxander:yet-another-config-lib:${project.yacl_version}"
 
+	implementation("com.github.kusaanko:YouTubeLiveChat:${project.youtube_live_chat_version}")
+	include("com.github.kusaanko:YouTubeLiveChat:${project.youtube_live_chat_version}")
+
 	implementation("com.github.twitch4j:twitch4j-fabric:${project.twitch4j_version}")
+
 	include "commons-logging:commons-logging:1.2"
 }
 

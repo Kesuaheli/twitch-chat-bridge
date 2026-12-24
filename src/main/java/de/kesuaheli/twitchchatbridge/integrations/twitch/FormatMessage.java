@@ -1,5 +1,6 @@
-package de.kesuaheli.twitchchatbridge.twitch_integration;
+package de.kesuaheli.twitchchatbridge.integrations.twitch;
 
+import com.github.kusaanko.youtubelivechat.ChatItem;
 import com.github.twitch4j.chat.events.AbstractChannelMessageEvent;
 import com.github.twitch4j.helix.domain.User;
 import de.kesuaheli.twitchchatbridge.TwitchChatMod;
@@ -25,10 +26,16 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-import static de.kesuaheli.twitchchatbridge.TwitchChatMod.CONFIG;
-import static de.kesuaheli.twitchchatbridge.TwitchChatMod.LOGGER;
+import static de.kesuaheli.twitchchatbridge.TwitchChatMod.*;
 
 public class FormatMessage {
+  public static Component getTwitchPrefix() {
+    return Component.literal(CONFIG.twitchBroadcastPrefix).withStyle(style -> style.withColor(CONFIG.twitchBroadcastPrefixColor.getRGB()));
+  }
+
+  public static Component getYoutubePrefix() {
+    return Component.literal(CONFIG.youtubeBroadcastPrefix).withStyle(style -> style.withColor(CONFIG.youtubeBroadcastPrefixColor.getRGB()));
+  }
 
   public static void formatAndSend(AbstractChannelMessageEvent event, boolean isActionMessage) {
     Component formattedMessage = FormatMessage.formatMessage(event, isActionMessage);
@@ -37,14 +44,60 @@ public class FormatMessage {
     TwitchChatMod.addTwitchMessage(formattedMessage);
   }
 
+  public static void formatAndSend(ChatItem event, boolean isActionMessage) {
+    Component formattedMessage = FormatMessage.formatMessage(event, isActionMessage);
+    if (formattedMessage == null) return;
+
+    TwitchChatMod.addTwitchMessage(formattedMessage);
+  }
+
   public static void formatAndSend(String message, boolean isActionMessage) {
-    formatAndSend(new Date(), TwitchChatMod.bot.getUserBadges(), TwitchChatMod.bot.getUsername(), TwitchChatMod.bot.getUserID(), message, isActionMessage);
+    formatAndSend(new Date(), TwitchChatMod.twitch_bot.getUserBadges(), TwitchChatMod.twitch_bot.getUsername(), TwitchChatMod.twitch_bot.getUserID(), message, isActionMessage);
   }
 
   public static void formatAndSend(Date time, List<Badge> badges, String username, String userID, String message, boolean isActionMessage) {
-    Component formattedMessage = formatMessage(time, getUserAvatarBadge(CONFIG.avatarBadge ? TwitchChatMod.bot.getChannelID() : null), badges, username, userID, message, isActionMessage);
+    Component formattedMessage = formatMessage(time, getUserAvatarBadge(CONFIG.avatarBadge ? TwitchChatMod.twitch_bot.getChannelID() : null), getTwitchPrefix(), badges, username, userID, message, isActionMessage);
 
     TwitchChatMod.addTwitchMessage(formattedMessage);
+  }
+
+  public static @Nullable Component formatMessage(ChatItem item, boolean isActionMessage) {
+    String nick = item.getAuthorName();
+    if (CONFIG.ignoreList.stream().anyMatch(nick::equalsIgnoreCase)) {
+      return null;
+    }
+
+    // TODO: Handle badges
+    List<Badge> badges = new ArrayList<>();
+    // item.getMemberBadgeIconURL();
+
+    // TODO: Handle Emojis
+    // item.getMessageExtended() -> for (Object obj : ...) -> if obj instanceof Emoji -> getIconURL();
+
+    // TODO: Handle message color
+    // item.getAuthorNameTextColor();
+    // item.getBodyTextColor(); -> Theres a ton more of color methods, unsure which we want to support
+
+    // TODO: Handle different message types
+    switch (item.getType()) {
+      case MESSAGE -> {}
+      case PAID_MESSAGE -> {}
+      // item.getStickerIconURL();
+      case PAID_STICKER -> {}
+      case NEW_MEMBER_MESSAGE -> {}
+      case TICKER_PAID_MESSAGE -> {}
+    }
+
+    return formatMessage(
+        new Date(item.getTimestamp() / 1_000),
+        getUserAvatarBadge(null),
+        getYoutubePrefix(),
+        badges,
+        nick,
+        item.getAuthorChannelID(),
+        item.getMessage(),
+        isActionMessage
+    );
   }
 
   public static @Nullable Component formatMessage(AbstractChannelMessageEvent event, boolean isActionMessage) {
@@ -69,12 +122,15 @@ public class FormatMessage {
     });
 
     event.getMessageEvent().getUserChatColor().ifPresent(
-        colorTag -> TwitchChatMod.bot.putFormattingColor(nick, colorTag)
+        colorTag -> USERNAME_COLOR_CACHE.putUsernameColor(nick, colorTag)
     );
+
+    MutableComponent prefixText = Component.literal(CONFIG.twitchBroadcastPrefix).withStyle(style -> style.withColor(ChatFormatting.DARK_PURPLE));
 
     return formatMessage(
         event.getFiredAt().getTime(),
         getUserAvatarBadge(event.getSourceChannelId().orElse(CONFIG.avatarBadge ? event.getMessageEvent().getChannelId() : null)),
+        prefixText,
         badges,
         nick,
         event.getMessageEvent().getUserId(),
@@ -83,16 +139,14 @@ public class FormatMessage {
     );
   }
 
-  public static @NotNull Component formatMessage(Date time, Component avatar, List<Badge> badges, String username, String userID, String message, boolean isActionMessage) {
-    if (!TwitchChatMod.bot.isFormattingColorCached(username)) {
-      TwitchChatMod.bot.putFormattingColor(username);
+  public static @NotNull Component formatMessage(Date time, Component avatar, Component prefixText, List<Badge> badges, String username, String userID, String message, boolean isActionMessage) {
+    if (!USERNAME_COLOR_CACHE.isUsernameColorCached(username)) {
+      USERNAME_COLOR_CACHE.putUsernameColor(username);
     }
 
     MutableComponent text = Component.literal(formatDateTwitch(time));
 
-    MutableComponent prefixText = Component.literal(CONFIG.broadcastPrefix).withStyle(style -> style.withColor(ChatFormatting.DARK_PURPLE));
     text.append(prefixText);
-
     text.append(avatar);
 
     MutableComponent usernameText = Component.literal("");
@@ -107,15 +161,14 @@ public class FormatMessage {
       } else {
         style = style.withHoverEvent(new HoverEvent.ShowText(Component.literal("This user didn't specify pronouns on PronounDB.org yet.")));
       }
-      return style.withColor(TwitchChatMod.bot.getFormattingColor(username));
+      return style.withColor(USERNAME_COLOR_CACHE.getUsernameColor(username));
 	}));
 
     message = sanitiseMessage(message);
     if (isActionMessage) {
-      Component messageText = Component.literal(message).withStyle(style -> style.withColor(TwitchChatMod.bot.getFormattingColor(username)));
+      Component messageText = Component.literal(message).withStyle(style -> style.withColor(USERNAME_COLOR_CACHE.getUsernameColor(username)));
       text.append(Component.translatable("chat.type.emote", usernameText, messageText));
-    }
-    else {
+    } else {
       text.append(Component.translatable("options.generic_value", usernameText, message));
     }
 
@@ -162,7 +215,7 @@ public class FormatMessage {
   private static @NotNull Component getUserAvatarBadge(@Nullable String userID) {
     if (userID == null || userID.isEmpty()) return Component.empty();
 
-    User user = TwitchChatMod.bot.getUserByID(userID);
+    User user = TwitchChatMod.twitch_bot.getUserByID(userID);
     if (user == null) {
       return Component.empty();
     }

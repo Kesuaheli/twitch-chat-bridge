@@ -320,8 +320,8 @@ public class Badge {
 
             // TODO: implement new RP support for badges
             TwitchChatMod.LOGGER.error("resource pack support is currently not working.");
-            TwitchChatMod.addNotification(Component.literal("")
-                .append(Component.literal("Twitch Chat Bridge Warning: ").withStyle(ChatFormatting.RED))
+            TwitchChatMod.addChatNotification(Component.literal("")
+                .append(Component.literal("twitch Chat Bridge Warning: ").withStyle(ChatFormatting.RED))
                 .append("You tried to load a resource pack with badge override textures, but these are currently not working due to recent structural changes for badges in version 0.20.0b!")
             );
             return;

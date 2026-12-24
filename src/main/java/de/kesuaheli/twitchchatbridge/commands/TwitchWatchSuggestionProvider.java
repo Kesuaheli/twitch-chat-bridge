@@ -8,13 +8,12 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 
-import static de.kesuaheli.twitchchatbridge.TwitchChatMod.CONFIG;
-
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public class TwitchWatchSuggestionProvider implements SuggestionProvider<FabricClientCommandSource> {
+import static de.kesuaheli.twitchchatbridge.TwitchChatMod.CONFIG;
 
+public class TwitchWatchSuggestionProvider implements SuggestionProvider<FabricClientCommandSource> {
     @Override
     public CompletableFuture<Suggestions> getSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) {
         if (Minecraft.getInstance().level != null && CONFIG.twitchWatchSuggestions) {
